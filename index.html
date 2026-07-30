@@ -121,10 +121,6 @@
       margin-top:7px;
     }
 
-    #keyword{
-      max-width:320px;
-    }
-
     .intent-menu{
       position:relative;
     }
@@ -193,10 +189,6 @@
       font-size:13px;
     }
 
-    .lang-strict-row{
-      margin-top:10px;
-    }
-
     .row{
       display:grid;
       grid-template-columns:repeat(3,minmax(0,1fr));
@@ -204,11 +196,27 @@
       margin-top:18px;
     }
 
-    .check-row{
-      display:flex;
-      gap:18px;
-      flex-wrap:wrap;
-      margin-top:18px;
+    .top-fields{
+      margin-top:0;
+      align-items:start;
+    }
+
+    .secondary-fields{
+      margin-top:16px;
+      grid-template-columns:1.05fr 2fr 1fr 1fr;
+      gap:12px;
+      align-items:start;
+    }
+
+    .option-cell{
+      padding-top:29px;
+      min-width:0;
+    }
+
+    .option-cell .check{
+      gap:6px;
+      font-size:11px;
+      white-space:nowrap;
     }
 
     .check{
@@ -388,6 +396,10 @@
         grid-template-columns:1fr;
       }
 
+      .option-cell{
+        padding-top:0;
+      }
+
       .result{
         grid-template-columns:120px 1fr;
       }
@@ -429,15 +441,17 @@
     </header>
 
     <section class="panel" aria-label="Configuração da pesquisa">
-      <label for="keyword">Nome do produto</label>
-      <input
-        type="text"
-        id="keyword"
-        placeholder="Ex.: ProDentim"
-        autocomplete="off"
-      >
+      <div class="row top-fields">
+        <div>
+          <label for="keyword">Nome do produto</label>
+          <input
+            type="text"
+            id="keyword"
+            placeholder="Ex.: ProDentim"
+            autocomplete="off"
+          >
+        </div>
 
-      <div class="row">
         <div>
           <label>Objetivo (selecione um ou mais)</label>
           <div class="intent-menu" id="intentMenu">
@@ -446,42 +460,27 @@
               <span class="arrow" aria-hidden="true">⌄</span>
             </button>
             <div class="intent-group" id="intentGroup">
-            <label class="check">
-              <input type="checkbox" id="intentAll" checked>
-              Todos os tipos
-            </label>
-            <label class="check">
-              <input type="checkbox" id="intentReviews">
-              Reviews e experiências
-            </label>
-            <label class="check">
-              <input type="checkbox" id="intentResults">
-              Resultados e depoimentos
-            </label>
-            <label class="check">
-              <input type="checkbox" id="intentProblems">
-              Reclamações e alertas
-            </label>
-            <label class="check">
-              <input type="checkbox" id="intentPurchase">
-              Compra e preço
-            </label>
+              <label class="check">
+                <input type="checkbox" id="intentAll" checked>
+                Todos os tipos
+              </label>
+              <label class="check">
+                <input type="checkbox" id="intentReviews">
+                Reviews e experiências
+              </label>
+              <label class="check">
+                <input type="checkbox" id="intentResults">
+                Resultados e depoimentos
+              </label>
+              <label class="check">
+                <input type="checkbox" id="intentProblems">
+                Reclamações e alertas
+              </label>
+              <label class="check">
+                <input type="checkbox" id="intentPurchase">
+                Compra e preço
+              </label>
             </div>
-          </div>
-        </div>
-
-        <div>
-          <label for="language">Idioma dos termos</label>
-          <select id="language">
-            <option value="en" selected>Inglês — internacional</option>
-            <option value="pt">Português — Brasil</option>
-          </select>
-
-          <div class="lang-strict-row">
-            <label class="check">
-              <input type="checkbox" id="strictLanguage">
-              Garantir idioma 100%
-            </label>
           </div>
         </div>
 
@@ -496,16 +495,35 @@
         </div>
       </div>
 
-      <div class="check-row">
-        <label class="check">
-          <input type="checkbox" id="exact" checked>
-          Nome exato entre aspas
-        </label>
+      <div class="row secondary-fields">
+        <div>
+          <label for="language">Idioma dos termos</label>
+          <select id="language">
+            <option value="en" selected>Inglês — internacional</option>
+            <option value="pt">Português — Brasil</option>
+          </select>
+        </div>
 
-        <label class="check">
-          <input type="checkbox" id="excludeShorts">
-          Tentar excluir Shorts
-        </label>
+        <div class="option-cell">
+          <label class="check">
+            <input type="checkbox" id="strictLanguage">
+            Garantir idioma 100%
+          </label>
+        </div>
+
+        <div class="option-cell">
+          <label class="check">
+            <input type="checkbox" id="exact" checked>
+            Nome exato
+          </label>
+        </div>
+
+        <div class="option-cell">
+          <label class="check">
+            <input type="checkbox" id="excludeShorts">
+            Excluir Shorts
+          </label>
+        </div>
       </div>
 
       <div class="actions">
@@ -577,7 +595,9 @@
     ]);
 
     function updateIntentSummary() {
-      if (intentAll.checked) {
+      const allSpecificChecked = intentCheckboxes.every(cb => cb.checked);
+
+      if (intentAll.checked || allSpecificChecked) {
         intentSummary.textContent = "Todos os tipos";
         return;
       }
@@ -607,27 +627,22 @@
     // "Todos os tipos" desmarca as opções específicas.
     // Marcar qualquer opção específica desmarca "Todos os tipos".
     intentAll.addEventListener("change", () => {
-      if (intentAll.checked) {
-        intentCheckboxes.forEach(cb => {
-          cb.checked = false;
-        });
-      }
+      intentCheckboxes.forEach(cb => {
+        cb.checked = intentAll.checked;
+      });
       updateIntentSummary();
     });
 
     intentCheckboxes.forEach(cb => {
       cb.addEventListener("change", () => {
-        if (cb.checked) {
-          intentAll.checked = false;
-        }
-        const anyChecked = intentCheckboxes.some(item => item.checked);
-        if (!anyChecked) {
-          intentAll.checked = true;
-        }
+        intentAll.checked = intentCheckboxes.every(item => item.checked);
         updateIntentSummary();
       });
     });
 
+    intentCheckboxes.forEach(cb => {
+      cb.checked = intentAll.checked;
+    });
     updateIntentSummary();
 
     function cleanText(value) {
@@ -847,6 +862,20 @@
       if (!apiKey) {
         statusText.textContent = "A chave da YouTube Data API v3 não foi configurada.";
         statusText.className = "status error";
+        return;
+      }
+
+      const hasSelectedIntent =
+        intentAll.checked ||
+        intentCheckboxes.some(item => item.checked);
+
+      if (!hasSelectedIntent) {
+        statusText.textContent =
+          "Selecione pelo menos uma opção no campo Objetivo.";
+        statusText.className = "status error";
+        intentMenu.classList.add("open");
+        intentTrigger.setAttribute("aria-expanded", "true");
+        intentTrigger.focus();
         return;
       }
 
