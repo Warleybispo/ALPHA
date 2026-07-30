@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buscador em Massa — YouTube</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#12141a;
+      --surface:#1b1e27;
+      --surface-2:#232733;
+      --border:#2e3340;
+      --text:#eef0f4;
+      --muted:#8b93a3;
+      --amber:#ffb020;
+      --teal:#35c2b0;
+      --danger:#ff6b6b;
+    }
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+    }
+
+    body{
+      background:var(--bg);
+      color:var(--text);
+      font-family:Inter,sans-serif;
+      min-height:100vh;
+      padding:32px 20px 80px;
+    }
+
+    .wrap{
+      max-width:1050px;
+      margin:0 auto;
+    }
+
+    header{
+      margin-bottom:28px;
+    }
+
+    .eyebrow{
+      font-family:"JetBrains Mono",monospace;
+      font-size:12px;
+      letter-spacing:.14em;
+      text-transform:uppercase;
+      color:var(--amber);
+      margin-bottom:10px;
+    }
+
+    h1{
+      font-family:"JetBrains Mono",monospace;
+      font-weight:800;
+      font-size:clamp(26px,4vw,38px);
+      margin-bottom:8px;
+    }
+
+    header p{
+      color:var(--muted);
+      font-size:15px;
+      max-width:800px;
+      line-height:1.6;
+    }
+
+    .panel{
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:24px;
+      margin-bottom:28px;
+    }
+
+    label{
+      display:block;
+      font-family:"JetBrains Mono",monospace;
+      font-size:12px;
+      letter-spacing:.06em;
+      text-transform:uppercase;
+      color:var(--muted);
+      margin-bottom:8px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    select{
+      width:100%;
+      background:var(--surface-2);
+      border:1px solid var(--border);
+      border-radius:10px;
+      color:var(--text);
+      font-family:Inter,sans-serif;
+      font-size:14px;
+      padding:12px 14px;
+      outline:none;
+    }
+
+    input:focus,
+    select:focus{
+      border-color:var(--amber);
+    }
+
+    .api-box{
+      margin-bottom:18px;
+    }
+
+    .api-input-row{
+      display:grid;
+      grid-template-columns:1fr auto;
+      gap:10px;
+    }
+
+    .api-help{
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.5;
+      margin-top:7px;
+    }
+
+    .row{
+      display:grid;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:16px;
+      margin-top:18px;
+    }
+
+    .check-row{
+      display:flex;
+      gap:18px;
+      flex-wrap:wrap;
+      margin-top:18px;
+    }
+
+    .check{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      color:var(--text);
+      font-size:13px;
+      text-transform:none;
+      letter-spacing:0;
+      margin:0;
+      cursor:pointer;
+    }
+
+    .check input{
+      accent-color:var(--amber);
+    }
+
+    button{
+      font-family:"JetBrains Mono",monospace;
+      font-weight:600;
+      font-size:12px;
+      letter-spacing:.04em;
+      text-transform:uppercase;
+      border:none;
+      border-radius:10px;
+      padding:13px 18px;
+      cursor:pointer;
+      background:var(--amber);
+      color:#1a1200;
+      transition:.2s;
+    }
+
+    button:hover:not(:disabled){
+      filter:brightness(1.06);
+      transform:translateY(-1px);
+    }
+
+    button:disabled{
+      cursor:not-allowed;
+      opacity:.55;
+    }
+
+    button:focus-visible,
+    a:focus-visible{
+      outline:2px solid var(--amber);
+      outline-offset:2px;
+    }
+
+    button.secondary{
+      background:var(--surface-2);
+      color:var(--teal);
+      border:1px solid var(--teal);
+    }
+
+    button.ghost{
+      background:transparent;
+      color:var(--muted);
+      border:1px solid var(--border);
+    }
+
+    .show-key{
+      background:var(--surface-2);
+      color:var(--muted);
+      border:1px solid var(--border);
+      padding:12px 14px;
+    }
+
+    .actions{
+      display:flex;
+      gap:12px;
+      margin-top:20px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+
+    .status{
+      font-family:"JetBrains Mono",monospace;
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.5;
+    }
+
+    .status.error{
+      color:var(--danger);
+    }
+
+    #results{
+      display:grid;
+      gap:12px;
+    }
+
+    .result{
+      display:grid;
+      grid-template-columns:180px 1fr auto;
+      gap:16px;
+      align-items:center;
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:12px;
+    }
+
+    .thumbnail{
+      display:block;
+      width:180px;
+      aspect-ratio:16/9;
+      object-fit:cover;
+      border-radius:8px;
+      background:var(--surface-2);
+    }
+
+    .result-info{
+      min-width:0;
+    }
+
+    .result-title{
+      font-size:14px;
+      font-weight:600;
+      line-height:1.45;
+      margin-bottom:8px;
+    }
+
+    .result-number{
+      color:var(--amber);
+      font-family:"JetBrains Mono",monospace;
+      margin-right:8px;
+    }
+
+    .channel{
+      color:var(--muted);
+      font-size:12px;
+      margin-bottom:7px;
+    }
+
+    .direct-url{
+      color:var(--teal);
+      font-family:"JetBrains Mono",monospace;
+      font-size:11px;
+      line-height:1.4;
+      overflow-wrap:anywhere;
+    }
+
+    .open-link{
+      display:inline-block;
+      text-decoration:none;
+      background:var(--surface-2);
+      color:var(--teal);
+      border:1px solid var(--teal);
+      border-radius:8px;
+      padding:10px 12px;
+      font-family:"JetBrains Mono",monospace;
+      font-size:11px;
+      text-transform:uppercase;
+      white-space:nowrap;
+    }
+
+    .empty{
+      color:var(--muted);
+      text-align:center;
+      border:1px dashed var(--border);
+      border-radius:12px;
+      padding:34px 18px;
+      line-height:1.6;
+    }
+
+    @media(max-width:760px){
+      body{
+        padding:22px 14px 60px;
+      }
+
+      .panel{
+        padding:18px;
+      }
+
+      .row{
+        grid-template-columns:1fr;
+      }
+
+      .result{
+        grid-template-columns:120px 1fr;
+      }
+
+      .thumbnail{
+        width:120px;
+      }
+
+      .open-link{
+        grid-column:1/-1;
+        text-align:center;
+      }
+    }
+
+    @media(max-width:480px){
+      .api-input-row{
+        grid-template-columns:1fr;
+      }
+
+      .result{
+        grid-template-columns:1fr;
+      }
+
+      .thumbnail{
+        width:100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+    <header>
+      <div class="eyebrow">Vídeos reais · links diretos</div>
+      <h1>Buscador em Massa</h1>
+      <p>
+        Pesquise vídeos reais no YouTube e obtenha links diretos no formato
+        youtube.com/watch?v=ID_DO_VIDEO.
+      </p>
+    </header>
+
+    <section class="panel" aria-label="Configuração da pesquisa">
+      <label for="keyword">Nome do produto</label>
+      <input
+        type="text"
+        id="keyword"
+        placeholder="Ex.: ProDentim"
+        autocomplete="off"
+      >
+
+      <div class="row">
+        <div>
+          <label for="intent">Objetivo</label>
+          <select id="intent">
+            <option value="all">Todos os tipos</option>
+            <option value="reviews">Reviews e experiências</option>
+            <option value="results">Resultados e depoimentos</option>
+            <option value="problems">Reclamações e alertas</option>
+            <option value="purchase">Compra e preço</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="language">Idioma dos termos</label>
+          <select id="language">
+            <option value="en" selected>Inglês — internacional</option>
+            <option value="pt">Português — Brasil</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="qty">Quantidade de vídeos</label>
+          <select id="qty">
+            <option value="10">10 vídeos</option>
+            <option value="20" selected>20 vídeos</option>
+            <option value="40">40 vídeos</option>
+            <option value="50">50 vídeos</option>
+            <option value="80">80 vídeos</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="check-row">
+        <label class="check">
+          <input type="checkbox" id="exact" checked>
+          Nome exato entre aspas
+        </label>
+
+        <label class="check">
+          <input type="checkbox" id="excludeShorts">
+          Tentar excluir Shorts
+        </label>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="genBtn">Buscar vídeos</button>
+        <button type="button" id="copyBtn" class="secondary" hidden>
+          Copiar links diretos
+        </button>
+        <button type="button" id="clearBtn" class="ghost" hidden>
+          Limpar
+        </button>
+        <span class="status" id="statusText" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section id="results" aria-label="Resultados">
+      <div class="empty">
+        Os vídeos aparecerão aqui com título, miniatura e link direto.
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const intentTerms = {
+      en: {
+        all: "",
+        reviews: "review customer experience",
+        results: "results testimonial before after",
+        problems: "complaints warning scam side effects",
+        purchase: "where to buy price official website"
+      },
+      pt: {
+        all: "",
+        reviews: "avaliação experiência de cliente",
+        results: "resultados depoimento antes e depois",
+        problems: "reclamações alerta golpe efeitos colaterais",
+        purchase: "onde comprar preço site oficial"
+      }
+    };
+
+    const YOUTUBE_API_KEY = "AIzaSyBrmExBdXiL7C03tVq9Zo297NIsVh0zQAQ";
+    const keywordInput = document.getElementById("keyword");
+    const intentSelect = document.getElementById("intent");
+    const languageSelect = document.getElementById("language");
+    const qtySelect = document.getElementById("qty");
+    const exactInput = document.getElementById("exact");
+    const excludeShortsInput = document.getElementById("excludeShorts");
+    const genBtn = document.getElementById("genBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const statusText = document.getElementById("statusText");
+    const results = document.getElementById("results");
+
+    let generatedLinks = [];
+
+    function cleanText(value) {
+      return value.trim().replace(/\s+/g, " ");
+    }
+
+    function buildSearchQuery(keyword) {
+      const product = exactInput.checked ? `"${keyword}"` : keyword;
+      const language = languageSelect.value;
+      const intent = intentSelect.value;
+      const modifier = intentTerms[language][intent];
+      const shortsFilter = excludeShortsInput.checked ? " -shorts" : "";
+
+      return cleanText(`${product} ${modifier}${shortsFilter}`);
+    }
+
+    function decodeHtml(text) {
+      const textarea = document.createElement("textarea");
+      textarea.innerHTML = text;
+      return textarea.value;
+    }
+
+    function createDirectLink(videoId) {
+      return `https://www.youtube.com/watch?v=${videoId}`;
+    }
+
+    async function searchYouTube(apiKey, query, quantity) {
+      const videos = [];
+      const videoIds = new Set();
+      let nextPageToken = "";
+
+      while (videos.length < quantity) {
+        const remaining = quantity - videos.length;
+
+        const params = new URLSearchParams({
+          part: "snippet",
+          type: "video",
+          q: query,
+          maxResults: String(Math.min(50, remaining)),
+          order: "relevance",
+          safeSearch: "moderate",
+          relevanceLanguage: languageSelect.value,
+          key: apiKey
+        });
+
+        if (nextPageToken) {
+          params.set("pageToken", nextPageToken);
+        }
+
+        const response = await fetch(
+          `https://www.googleapis.com/youtube/v3/search?${params.toString()}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          const apiMessage =
+            data?.error?.message ||
+            "Não foi possível acessar a API do YouTube.";
+
+          throw new Error(apiMessage);
+        }
+
+        for (const item of data.items || []) {
+          const videoId = item?.id?.videoId;
+
+          if (videoId && !videoIds.has(videoId)) {
+            videoIds.add(videoId);
+            videos.push(item);
+          }
+
+          if (videos.length >= quantity) {
+            break;
+          }
+        }
+
+        nextPageToken = data.nextPageToken || "";
+
+        if (!nextPageToken || !(data.items || []).length) {
+          break;
+        }
+      }
+
+      return videos;
+    }
+
+    function renderResults(videos) {
+      results.innerHTML = "";
+
+      generatedLinks = videos.map(video =>
+        createDirectLink(video.id.videoId)
+      );
+
+      videos.forEach((video, index) => {
+        const directLink = generatedLinks[index];
+        const snippet = video.snippet;
+
+        const item = document.createElement("article");
+        item.className = "result";
+
+        const thumbnailLink = document.createElement("a");
+        thumbnailLink.href = directLink;
+        thumbnailLink.target = "_blank";
+        thumbnailLink.rel = "noopener noreferrer";
+
+        const thumbnail = document.createElement("img");
+        thumbnail.className = "thumbnail";
+        thumbnail.src =
+          snippet.thumbnails?.medium?.url ||
+          snippet.thumbnails?.default?.url ||
+          "";
+        thumbnail.alt = `Miniatura do vídeo ${decodeHtml(snippet.title)}`;
+        thumbnail.loading = "lazy";
+        thumbnailLink.appendChild(thumbnail);
+
+        const info = document.createElement("div");
+        info.className = "result-info";
+
+        const title = document.createElement("div");
+        title.className = "result-title";
+
+        const number = document.createElement("span");
+        number.className = "result-number";
+        number.textContent = String(index + 1).padStart(2, "0");
+
+        title.append(
+          number,
+          document.createTextNode(decodeHtml(snippet.title))
+        );
+
+        const channel = document.createElement("div");
+        channel.className = "channel";
+        channel.textContent = `Canal: ${decodeHtml(snippet.channelTitle)}`;
+
+        const urlText = document.createElement("div");
+        urlText.className = "direct-url";
+        urlText.textContent = directLink;
+
+        info.append(title, channel, urlText);
+
+        const openLink = document.createElement("a");
+        openLink.className = "open-link";
+        openLink.href = directLink;
+        openLink.target = "_blank";
+        openLink.rel = "noopener noreferrer";
+        openLink.textContent = "Abrir vídeo";
+
+        item.append(thumbnailLink, info, openLink);
+        results.appendChild(item);
+      });
+    }
+
+    async function generateVideos() {
+      const apiKey = YOUTUBE_API_KEY;
+      const keyword = cleanText(keywordInput.value)
+        .replace(/^["']+|["']+$/g, "");
+
+      if (!apiKey) {
+        statusText.textContent = "A chave da YouTube Data API v3 não foi configurada.";
+        statusText.className = "status error";
+        return;
+      }
+
+      if (!keyword) {
+        statusText.textContent = "Digite o nome do produto.";
+        statusText.className = "status error";
+        keywordInput.focus();
+        return;
+      }
+
+      const quantity = Number.parseInt(qtySelect.value, 10);
+      const query = buildSearchQuery(keyword);
+
+      generatedLinks = [];
+      copyBtn.hidden = true;
+      clearBtn.hidden = true;
+      genBtn.disabled = true;
+      genBtn.textContent = "Buscando...";
+      statusText.textContent = "Buscando vídeos diretamente no YouTube...";
+      statusText.className = "status";
+
+      results.innerHTML =
+        '<div class="empty">Aguarde enquanto os vídeos são encontrados...</div>';
+
+      try {
+        const videos = await searchYouTube(apiKey, query, quantity);
+
+        if (!videos.length) {
+          results.innerHTML =
+            '<div class="empty">Nenhum vídeo foi encontrado para essa pesquisa.</div>';
+          statusText.textContent = "Nenhum vídeo encontrado.";
+          return;
+        }
+
+        renderResults(videos);
+
+        statusText.textContent =
+          `${videos.length} vídeos encontrados com links diretos.`;
+        copyBtn.hidden = false;
+        clearBtn.hidden = false;
+      } catch (error) {
+        console.error(error);
+
+        results.innerHTML =
+          '<div class="empty">Não foi possível carregar os vídeos.</div>';
+
+        statusText.textContent =
+          `Erro: ${error.message} Verifique se a chave é da YouTube Data API v3 e se a API está ativada.`;
+        statusText.className = "status error";
+      } finally {
+        genBtn.disabled = false;
+        genBtn.textContent = "Buscar vídeos";
+      }
+    }
+
+    async function copyLinks() {
+      if (!generatedLinks.length) {
+        return;
+      }
+
+      const text = generatedLinks.join("\n");
+
+      try {
+        await navigator.clipboard.writeText(text);
+        statusText.textContent = "Todos os links diretos foram copiados.";
+        statusText.className = "status";
+      } catch (error) {
+        const helper = document.createElement("textarea");
+        helper.value = text;
+        helper.style.position = "fixed";
+        helper.style.opacity = "0";
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand("copy");
+        helper.remove();
+
+        statusText.textContent = "Todos os links diretos foram copiados.";
+        statusText.className = "status";
+      }
+    }
+
+    function clearSearches() {
+      keywordInput.value = "";
+      generatedLinks = [];
+
+      results.innerHTML =
+        '<div class="empty">Os vídeos aparecerão aqui com título, miniatura e link direto.</div>';
+
+      statusText.textContent = "";
+      statusText.className = "status";
+      copyBtn.hidden = true;
+      clearBtn.hidden = true;
+      keywordInput.focus();
+    }
+
+    genBtn.addEventListener("click", generateVideos);
+    copyBtn.addEventListener("click", copyLinks);
+    clearBtn.addEventListener("click", clearSearches);
+
+    keywordInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        generateVideos();
+      }
+    });
+
+  </script>
+</body>
+</html>
