@@ -99,6 +99,30 @@
       outline:none;
     }
 
+    select{
+      min-height:43px;
+      appearance:none;
+      -webkit-appearance:none;
+      cursor:pointer;
+      padding-right:40px;
+    }
+
+    .select-menu{
+      position:relative;
+    }
+
+    .select-menu::after{
+      content:"⌄";
+      position:absolute;
+      right:14px;
+      top:50%;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1;
+      pointer-events:none;
+      transform:translateY(-58%);
+    }
+
     input:focus,
     select:focus{
       border-color:var(--amber);
@@ -203,20 +227,31 @@
 
     .secondary-fields{
       margin-top:16px;
-      grid-template-columns:1.05fr 2fr 1fr 1fr;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:16px;
+      align-items:end;
+    }
+
+    .filter-options{
+      grid-column:2 / 4;
+      display:grid;
+      grid-template-columns:repeat(3,minmax(0,1fr));
       gap:12px;
-      align-items:start;
+      align-items:end;
     }
 
     .option-cell{
-      padding-top:29px;
       min-width:0;
+      min-height:43px;
+      display:flex;
+      align-items:center;
     }
 
     .option-cell .check{
-      gap:6px;
+      gap:7px;
       font-size:11px;
       white-space:nowrap;
+      width:100%;
     }
 
     .check{
@@ -286,11 +321,20 @@
     }
 
     .actions{
-      display:flex;
+      display:grid;
+      grid-template-columns:repeat(3,minmax(0,1fr));
       gap:12px;
       margin-top:20px;
-      flex-wrap:wrap;
       align-items:center;
+    }
+
+    .actions button{
+      width:100%;
+      min-height:46px;
+    }
+
+    .actions .status{
+      grid-column:1 / -1;
     }
 
     .status{
@@ -396,8 +440,21 @@
         grid-template-columns:1fr;
       }
 
+      .secondary-fields{
+        grid-template-columns:1fr;
+      }
+
+      .filter-options{
+        grid-column:auto;
+        grid-template-columns:1fr;
+      }
+
       .option-cell{
-        padding-top:0;
+        min-height:auto;
+      }
+
+      .actions{
+        grid-template-columns:1fr;
       }
 
       .result{
@@ -486,43 +543,49 @@
 
         <div>
           <label for="qty">Quantidade de vídeos</label>
-          <select id="qty">
-            <option value="50" selected>50 vídeos</option>
-            <option value="100">100 vídeos</option>
-            <option value="200">200 vídeos</option>
-            <option value="300">300 vídeos</option>
-          </select>
+          <div class="select-menu">
+            <select id="qty">
+              <option value="50" selected>50 vídeos</option>
+              <option value="100">100 vídeos</option>
+              <option value="200">200 vídeos</option>
+              <option value="300">300 vídeos</option>
+            </select>
+          </div>
         </div>
       </div>
 
       <div class="row secondary-fields">
         <div>
           <label for="language">Idioma dos termos</label>
-          <select id="language">
-            <option value="en" selected>Inglês — internacional</option>
-            <option value="pt">Português — Brasil</option>
-          </select>
+          <div class="select-menu">
+            <select id="language">
+              <option value="en" selected>Inglês — internacional</option>
+              <option value="pt">Português — Brasil</option>
+            </select>
+          </div>
         </div>
 
-        <div class="option-cell">
-          <label class="check">
-            <input type="checkbox" id="strictLanguage">
-            Garantir idioma 100%
-          </label>
-        </div>
+        <div class="filter-options">
+          <div class="option-cell">
+            <label class="check">
+              <input type="checkbox" id="strictLanguage">
+              Garantir idioma 100%
+            </label>
+          </div>
 
-        <div class="option-cell">
-          <label class="check">
-            <input type="checkbox" id="exact" checked>
-            Nome exato
-          </label>
-        </div>
+          <div class="option-cell">
+            <label class="check">
+              <input type="checkbox" id="exact" checked>
+              Nome exato
+            </label>
+          </div>
 
-        <div class="option-cell">
-          <label class="check">
-            <input type="checkbox" id="excludeShorts">
-            Excluir Shorts
-          </label>
+          <div class="option-cell">
+            <label class="check">
+              <input type="checkbox" id="excludeShorts">
+              Excluir Shorts
+            </label>
+          </div>
         </div>
       </div>
 
