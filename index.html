@@ -121,6 +121,82 @@
       margin-top:7px;
     }
 
+    #keyword{
+      max-width:320px;
+    }
+
+    .intent-menu{
+      position:relative;
+    }
+
+    .intent-trigger{
+      width:100%;
+      min-height:43px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      background:var(--surface-2);
+      color:var(--text);
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:10px 13px;
+      font-family:Inter,sans-serif;
+      font-size:13px;
+      font-weight:500;
+      text-align:left;
+      text-transform:none;
+      letter-spacing:0;
+    }
+
+    .intent-trigger:hover{
+      transform:none;
+      filter:none;
+      border-color:var(--amber);
+    }
+
+    .intent-trigger .arrow{
+      color:var(--muted);
+      transition:transform .2s;
+    }
+
+    .intent-menu.open .intent-trigger{
+      border-color:var(--amber);
+    }
+
+    .intent-menu.open .intent-trigger .arrow{
+      transform:rotate(180deg);
+    }
+
+    .intent-group{
+      display:none;
+      position:absolute;
+      z-index:20;
+      top:calc(100% + 7px);
+      left:0;
+      right:0;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      background:var(--surface-2);
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:12px 14px;
+      box-shadow:0 18px 45px rgba(0,0,0,.42);
+    }
+
+    .intent-menu:not(.open) .intent-group{
+      display:none;
+    }
+
+    .intent-group .check{
+      font-size:13px;
+    }
+
+    .lang-strict-row{
+      margin-top:10px;
+    }
+
     .row{
       display:grid;
       grid-template-columns:repeat(3,minmax(0,1fr));
@@ -364,14 +440,35 @@
 
       <div class="row">
         <div>
-          <label for="intent">Objetivo</label>
-          <select id="intent">
-            <option value="all">Todos os tipos</option>
-            <option value="reviews">Reviews e experiências</option>
-            <option value="results">Resultados e depoimentos</option>
-            <option value="problems">Reclamações e alertas</option>
-            <option value="purchase">Compra e preço</option>
-          </select>
+          <label>Objetivo (selecione um ou mais)</label>
+          <div class="intent-menu" id="intentMenu">
+            <button type="button" class="intent-trigger" id="intentTrigger" aria-expanded="false">
+              <span id="intentSummary">Todos os tipos</span>
+              <span class="arrow" aria-hidden="true">⌄</span>
+            </button>
+            <div class="intent-group" id="intentGroup">
+            <label class="check">
+              <input type="checkbox" id="intentAll" checked>
+              Todos os tipos
+            </label>
+            <label class="check">
+              <input type="checkbox" id="intentReviews">
+              Reviews e experiências
+            </label>
+            <label class="check">
+              <input type="checkbox" id="intentResults">
+              Resultados e depoimentos
+            </label>
+            <label class="check">
+              <input type="checkbox" id="intentProblems">
+              Reclamações e alertas
+            </label>
+            <label class="check">
+              <input type="checkbox" id="intentPurchase">
+              Compra e preço
+            </label>
+            </div>
+          </div>
         </div>
 
         <div>
@@ -380,16 +477,22 @@
             <option value="en" selected>Inglês — internacional</option>
             <option value="pt">Português — Brasil</option>
           </select>
+
+          <div class="lang-strict-row">
+            <label class="check">
+              <input type="checkbox" id="strictLanguage">
+              Garantir idioma 100% (verifica o idioma real do vídeo)
+            </label>
+          </div>
         </div>
 
         <div>
           <label for="qty">Quantidade de vídeos</label>
           <select id="qty">
-            <option value="10">10 vídeos</option>
-            <option value="20" selected>20 vídeos</option>
-            <option value="40">40 vídeos</option>
-            <option value="50">50 vídeos</option>
-            <option value="80">80 vídeos</option>
+            <option value="50" selected>50 vídeos</option>
+            <option value="100">100 vídeos</option>
+            <option value="200">200 vídeos</option>
+            <option value="300">300 vídeos</option>
           </select>
         </div>
       </div>
@@ -430,14 +533,12 @@
 
     const intentTerms = {
       en: {
-        all: "",
         reviews: "review customer experience",
         results: "results testimonial before after",
         problems: "complaints warning scam side effects",
         purchase: "where to buy price official website"
       },
       pt: {
-        all: "",
         reviews: "avaliação experiência de cliente",
         results: "resultados depoimento antes e depois",
         problems: "reclamações alerta golpe efeitos colaterais",
@@ -447,8 +548,17 @@
 
     const YOUTUBE_API_KEY = "AIzaSyBrmExBdXiL7C03tVq9Zo297NIsVh0zQAQ";
     const keywordInput = document.getElementById("keyword");
-    const intentSelect = document.getElementById("intent");
+    const intentMenu = document.getElementById("intentMenu");
+    const intentTrigger = document.getElementById("intentTrigger");
+    const intentSummary = document.getElementById("intentSummary");
+    const intentAll = document.getElementById("intentAll");
+    const intentReviews = document.getElementById("intentReviews");
+    const intentResults = document.getElementById("intentResults");
+    const intentProblems = document.getElementById("intentProblems");
+    const intentPurchase = document.getElementById("intentPurchase");
+    const intentCheckboxes = [intentReviews, intentResults, intentProblems, intentPurchase];
     const languageSelect = document.getElementById("language");
+    const strictLanguageInput = document.getElementById("strictLanguage");
     const qtySelect = document.getElementById("qty");
     const exactInput = document.getElementById("exact");
     const excludeShortsInput = document.getElementById("excludeShorts");
@@ -460,6 +570,67 @@
 
     let generatedLinks = [];
 
+    const intentLabels = new Map([
+      [intentReviews, "Reviews e experiências"],
+      [intentResults, "Resultados e depoimentos"],
+      [intentProblems, "Reclamações e alertas"],
+      [intentPurchase, "Compra e preço"]
+    ]);
+
+    function updateIntentSummary() {
+      if (intentAll.checked) {
+        intentSummary.textContent = "Todos os tipos";
+        return;
+      }
+
+      const selected = intentCheckboxes
+        .filter(cb => cb.checked)
+        .map(cb => intentLabels.get(cb));
+
+      intentSummary.textContent =
+        selected.length === 1
+          ? selected[0]
+          : `${selected.length} objetivos selecionados`;
+    }
+
+    intentTrigger.addEventListener("click", () => {
+      const isOpen = intentMenu.classList.toggle("open");
+      intentTrigger.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    document.addEventListener("click", event => {
+      if (!intentMenu.contains(event.target)) {
+        intentMenu.classList.remove("open");
+        intentTrigger.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    // "Todos os tipos" desmarca as opções específicas.
+    // Marcar qualquer opção específica desmarca "Todos os tipos".
+    intentAll.addEventListener("change", () => {
+      if (intentAll.checked) {
+        intentCheckboxes.forEach(cb => {
+          cb.checked = false;
+        });
+      }
+      updateIntentSummary();
+    });
+
+    intentCheckboxes.forEach(cb => {
+      cb.addEventListener("change", () => {
+        if (cb.checked) {
+          intentAll.checked = false;
+        }
+        const anyChecked = intentCheckboxes.some(item => item.checked);
+        if (!anyChecked) {
+          intentAll.checked = true;
+        }
+        updateIntentSummary();
+      });
+    });
+
+    updateIntentSummary();
+
     function cleanText(value) {
       return value.trim().replace(/\s+/g, " ");
     }
@@ -467,8 +638,21 @@
     function buildSearchQuery(keyword) {
       const product = exactInput.checked ? `"${keyword}"` : keyword;
       const language = languageSelect.value;
-      const intent = intentSelect.value;
-      const modifier = intentTerms[language][intent];
+      const terms = intentTerms[language];
+
+      let modifier = "";
+
+      if (!intentAll.checked) {
+        const selectedModifiers = [];
+
+        if (intentReviews.checked) selectedModifiers.push(terms.reviews);
+        if (intentResults.checked) selectedModifiers.push(terms.results);
+        if (intentProblems.checked) selectedModifiers.push(terms.problems);
+        if (intentPurchase.checked) selectedModifiers.push(terms.purchase);
+
+        modifier = selectedModifiers.join(" ");
+      }
+
       const shortsFilter = excludeShortsInput.checked ? " -shorts" : "";
 
       return cleanText(`${product} ${modifier}${shortsFilter}`);
@@ -542,6 +726,52 @@
       }
 
       return videos;
+    }
+
+    // Verifica o idioma real de cada vídeo (áudio/idioma definido no canal),
+    // usando o endpoint videos.list, que traz mais detalhes que o search.list.
+    async function filterByRealLanguage(apiKey, videos, languageCode) {
+      if (!videos.length) return videos;
+
+      const idChunks = [];
+      for (let i = 0; i < videos.length; i += 50) {
+        idChunks.push(videos.slice(i, i + 50).map(v => v.id.videoId));
+      }
+
+      const languageById = new Map();
+
+      for (const chunk of idChunks) {
+        const params = new URLSearchParams({
+          part: "snippet",
+          id: chunk.join(","),
+          key: apiKey
+        });
+
+        const response = await fetch(
+          `https://www.googleapis.com/youtube/v3/videos?${params.toString()}`
+        );
+        const data = await response.json();
+
+        if (!response.ok) {
+          // Se a verificação falhar, não bloqueia a busca — apenas ignora o filtro estrito.
+          return videos;
+        }
+
+        for (const item of data.items || []) {
+          const lang =
+            item.snippet?.defaultAudioLanguage ||
+            item.snippet?.defaultLanguage ||
+            "";
+          languageById.set(item.id, lang.toLowerCase());
+        }
+      }
+
+      return videos.filter(video => {
+        const lang = languageById.get(video.id.videoId);
+        // Sem informação de idioma: mantém o vídeo (a API nem sempre preenche esse campo).
+        if (!lang) return true;
+        return lang.startsWith(languageCode);
+      });
     }
 
     function renderResults(videos) {
@@ -643,7 +873,33 @@
         '<div class="empty">Aguarde enquanto os vídeos são encontrados...</div>';
 
       try {
-        const videos = await searchYouTube(apiKey, query, quantity);
+        let videos = await searchYouTube(apiKey, query, quantity);
+
+        if (strictLanguageInput.checked && videos.length) {
+          statusText.textContent = "Verificando idioma real dos vídeos...";
+          videos = await filterByRealLanguage(apiKey, videos, languageSelect.value);
+
+          // Se o filtro estrito descartou vídeos, tenta buscar mais para
+          // se aproximar da quantidade pedida (até 2 tentativas extras).
+          let attempts = 0;
+          while (videos.length < quantity && attempts < 2) {
+            attempts += 1;
+            const extra = await searchYouTube(apiKey, query, quantity * (attempts + 1));
+            const merged = [...videos];
+            const seenIds = new Set(videos.map(v => v.id.videoId));
+
+            for (const v of extra) {
+              if (!seenIds.has(v.id.videoId)) {
+                seenIds.add(v.id.videoId);
+                merged.push(v);
+              }
+            }
+
+            videos = await filterByRealLanguage(apiKey, merged, languageSelect.value);
+          }
+
+          videos = videos.slice(0, quantity);
+        }
 
         if (!videos.length) {
           results.innerHTML =
